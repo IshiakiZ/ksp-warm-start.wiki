@@ -193,5 +193,27 @@ are not meant to be used together: where it is installed, Warm Start does nothin
 ## On Windows and Linux
 
 Everything here is plain C# and Unity calls that are the same on every platform, and the kept formats are
-the ones every desktop graphics card takes. But it was made and measured on a Mac, and has not been run
-anywhere else.
+the ones every desktop graphics card takes.
+
+**Windows** (2026-10-09): Windows 11, KSP 1.12.5 from Steam on Direct3D 11, an NVIDIA GeForce RTX 4080
+SUPER, a copy of the game with Keystone, Smooth Portraits, Kerbal Skins, Volumetric Explosions and the AI
+Bridge in it, measured by the mod's own line in the log:
+
+| Where the game was | Warm Start off | Warm Start on, everything kept handed over |
+| --- | --- | --- |
+| an NVMe SSD | 47.2 s | 16.7 and 18.5 s |
+| a hard disk | not measured | 54.1 s (the first start, which keeps everything, took 94.1) |
+
+Every part was handed over: 3 expansion bundles in 51 to 85 ms, 1,568 textures (1,431 MB) in about a
+second (13 on the hard disk, most of it waiting for the disk), 226 descriptions of what is in 230 bundles.
+The copies of the expansions' files were made at the first start's main menu in 20 s (740 MB). The copy of
+the game was then moved from the hard disk to the SSD: its first start there handed over the textures and
+the expansions' copies, found two bundles more than before (230 against 228) and so let the game read the
+bundles' descriptions itself that once (28.2 s), and kept them again for the next. The log had nothing else
+from it.
+
+On 2026-10-10, with every mod of this family in the copy but Natural Weather: 17.5 s to the main menu on
+Direct3D, and 18.3 s with the game started on OpenGL (`-force-glcore`, OpenGL 4.5), where the textures kept on
+Direct3D were handed over as they were (1,568 of them in 1.1 s, none to keep again).
+
+**Linux:** never run.
