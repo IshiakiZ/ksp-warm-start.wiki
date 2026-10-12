@@ -168,6 +168,41 @@ Of the 21 seconds that remain here:
   fast, and what it protects is where a launch site ends up; it is left alone.
 * **3 seconds** are parts, **1.4** models, **0.9** sounds, and **0.9** is this mod handing over textures.
 
+## With hundreds of mods (looked at 2026-10-11; 0.2.0)
+
+The user: "I want it to load faster, especially for people who have hundreds of mods." What a start costs for each
+thing a mod brings, from the table at the top of this page:
+
+| Each | As the game ships | With Warm Start |
+| --- | ---: | ---: |
+| part | 6.5 ms (the middle one 5 ms; none of it waiting) | the same |
+| model | 2.3 ms | the same |
+| PNG picture | 12 ms | under 1 ms |
+| DDS picture | 2 ms | about 0.6 ms |
+| sound | 7 ms | the same |
+
+So an install with 5,000 parts, 6,000 models and 15,000 pictures spends about half a minute on parts and a quarter
+of a minute on models whatever is kept, besides ModuleManager's own work on the configs (its log says how long) and
+each mod's own program starting. Parts are compiled by the game one after another, on its one thread, with nothing
+between them to take out (the loader draws a frame only every half second already); a kept copy of a compiled part is
+not something the game can be handed. Models could go the way the pictures go (read ahead by other threads and handed
+over through the game's own list): not done yet. And most installs that large have KSP Community Fixes, which loads
+the game its own way and beside which this mod stands aside altogether (below).
+
+**What 0.2.0 does about it: it says where the start went.** The game names in its log each part, model, picture and
+sound as it begins on it, with its folder. Warm Start listens to those lines as they are written (it changes nothing),
+notes the moment of each, and at the main menu adds the time up by mod: on its page in the Keystone window and in the
+log, for example "3.3 s on 489 parts, 1.5 on 642 models ... By mod: Squad 5.4 s; SquadExpansion 1.2 s (parts) ...".
+Its own handing over of kept pictures is not charged to whatever the game began on last. It also runs where KSP
+Community Fixes is installed (there it sees what that mod's loader still says in the log: the parts). What it cannot
+see: a mod's own program starting up, and ModuleManager.
+
+**To do, in this order:** models read ahead and handed over as the pictures are (for installs without KSP Community
+Fixes); what of Warm Start can run beside KSP Community Fixes without getting in its way (the expansions' kept copies
+against its loading them in the background while parts compile; the small bundles' descriptions), each timed with and
+without; and the user's word on whether the part compiling itself may be gone into, which means changing the game's
+code as KSP Community Fixes does and is the one large thing left.
+
 ## Tried, and not kept
 
 * **All the sound files asked for at once.** The game asks for one, waits, asks for the next; Unity reads
