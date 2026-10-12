@@ -200,8 +200,143 @@ see: a mod's own program starting up, and ModuleManager.
 **To do, in this order:** models read ahead and handed over as the pictures are (for installs without KSP Community
 Fixes); what of Warm Start can run beside KSP Community Fixes without getting in its way (the expansions' kept copies
 against its loading them in the background while parts compile; the small bundles' descriptions), each timed with and
-without; and the user's word on whether the part compiling itself may be gone into, which means changing the game's
-code as KSP Community Fixes does and is the one large thing left.
+without; and the part compiling itself (the user's word came that evening: "Yeah, go for it"; see the next section).
+
+## The parts' drag cubes, kept across mod changes (0.3.0, 2026-10-12)
+
+The user, having allowed it the day before ("May Warmstart change the game's own part compiling code? Yeah, go for it.
+You can also formulate your own ways to compile to make it better"), asked that night whether it had been done. It had
+not. So first the game's own compiling was timed, method by method (a measuring tool wrapped 76 of its methods in
+stopwatches through Harmony for one start, and was taken out again), on this install: 489 parts, 642 models, 1,674
+pictures.
+
+**Where compiling a part goes** (thousandths of a second for all 474 parts that are compiled from their descriptions;
+"own" is with what it calls taken off):
+
+| The game's method | Calls | With what it calls | Own |
+| --- | ---: | ---: | ---: |
+| `PartLoader.ParsePart` (a part, whole) | 474 | 2,270 | 366 |
+| `Part.AddModule` (its modules) | 1,937 | 693 | |
+| `PartLoader.CreatePartIcon` (the copy shown in the editor's list) | 474 | 682 | 404 |
+| `PartModule.Awake` | 5,448 | 649 | 277 |
+| `BaseFieldList.CreateList` (each module's fields, by reflection) | 7,067 | 432 | 319 |
+| `PartLoader.CompilePartInfo` (what the editor says of the part) | 474 | 297 | 113 |
+| `PartLoader.CreatePart` | 474 | 251 | 127 |
+| `Localizer.Format(string)` | 713,588 | 220 | 220 |
+| `PartLoader.CompileModel` | 557 | 179 | 54 |
+| `Debug.Log` | 4,191 | 107 | 107 |
+| `GameDatabase.ExistsModel` | 642 | 88 | 88 |
+| `GameDatabase.GetModelPrefab` | 497 | 79 | 79 |
+| `PartLoader.GetDatabaseConfig` (a part's record) | 895 | 56 | 37 |
+
+Two things in it grow with the square of an install's size, and one is not in the table at all:
+
+* **Looking a model up walks the whole list of models**: 177 millionths of a second for the last of 642, nothing for
+  the first. With ten times the models each look-up costs ten times as much, and there are ten times as many parts
+  asking. (A picture: 5.6 millionths for the last of 1,674. A part's record in the game's own part database is found
+  the same way, by walking it.) At 6,000 parts and 8,000 models that is most of a minute at every start.
+* **The drag cubes.** A part's drag cube says how much of it the air meets from each of six sides. The game makes one
+  by taking pictures of the part and measuring them: about 30 thousandths of a second a part, with frames drawn in
+  between, and none of it shows in the table because it happens between the methods. The game keeps the cubes in
+  `PartDatabase.cfg` and looks there first. **ModuleManager deletes that file whenever anything about the mods has
+  changed** (a mod added, updated, taken out; a config edited): a patch might have changed a part's shape. The start
+  that follows makes every cube of every part again. Here: 412 cubes, and the parts took 15.2 seconds instead of 3.2.
+  With thousands of parts it is minutes, after every mod update.
+
+**What 0.3.0 does about the second.** Each part's cubes are kept (in `PluginData/cubes.txt`) beside a mark of what the
+part was made from: its whole description as the game has it after every patch, the dates of its description's file
+and of its model files, and which build of which library its class and each of its modules come from. Before the game
+compiles its parts, the cubes of every part whose mark is what it was are put back into the game's own
+`PartDatabase.cfg`, and the game finds them there. A part whose description, models or code changed has another mark,
+and the game makes its cubes again, as it would have. None of the game's code is changed: the door is the game's list
+of loaders, where this mod puts one of its own directly before the parts' (and after ModuleManager's, which is the one
+that deletes the file; the game's list here read FontLoader, GameDatabase, PostPatchLoader, PartLoader,
+ExpansionsLoader).
+
+**It checks itself.** A few of the parts whose cubes could have been handed back are left to the game each time (4;
+12 where any library has come, gone or been built anew since the cubes were kept), and what the game makes is set
+beside what was kept, number by number, within a fiftieth. If one differs, everything kept is thrown away and the
+game's record with it, and the next start makes every cube afresh. (Why a fiftieth and not to the last figure: the
+game itself, making every cube twice in two starts with nothing changed, gave 8 lines in some 600 that differed, all
+of parts that move, by half a hundredth at most. A part made a tenth larger differs by a fifth.)
+
+**Seen** (2026-10-12, a Mac, the game's release build, each a start of its own):
+
+| What was done before the start | ModuleManager's cache | Cubes handed back | Cubes the game made | Parts took | Main menu after |
+| --- | --- | ---: | ---: | ---: | ---: |
+| a config added that changes nothing (0.2.0, and 0.3.0's first start) | rebuilt | none | 412 | 15.2 s | 33.9 s |
+| the same again, with the cubes kept | rebuilt | 470 | 3 (the check: 4 parts) | 3.2 s | 21.3 s |
+| a patch making one pod a quarter larger | rebuilt | 469 | 5 (the pod, and the check) | 3.2 s | |
+| the patch taken out | rebuilt | 461 | 13 (the pod, and the check: 12) | 3.4 s | |
+| nothing | used | none needed | 0 | 3.1 s | 21.0 s |
+
+The pod's cubes came out a quarter larger in each direction with the patch (areas 1.058 to 1.653, which is 1.25
+squared) and as they had been without it; every check agreed.
+
+**Three things found on the way**, each of which cost a start: the mark has to be made before the game compiles the
+part, because the game takes a dozen values out of a part's description as it compiles it (name, title, cost, what
+it says of itself); the game's first loader is a font loader, not its files' one; and the game never writes the file
+dates its own record was meant to carry (it sets a value that is not there, which does nothing), so the game itself
+never notices a changed model: ModuleManager's deleting the file is all that ever made it look again.
+
+**What a mark cannot see:** a module whose shape depends on something outside the part's own description (a setting of
+the mod's own, read while the part is made), and a mod that changes how the game makes every cube (KSP Community
+Fixes does: beside it this mod does nothing at all). The check is the guard against both, and the switch.
+
+**Not tried:** Windows and Linux (it is plain C# and file names the game itself uses). On an install made large for
+the test (the next section) the cubes of 4,736 parts were handed back in 0.19 s after a change to the mods, and the
+parts took 40.6 s where making 3,712 cubes had taken them to 148.5 s.
+
+## The look-ups by table (0.3.0, 2026-10-12): the one part that changes the game's code
+
+The game finds a model, a sound or a picture by its name by going through the whole list of them and comparing names
+(for a model and a sound it asks Unity for each name on the way, which makes a new piece of text every time). A
+part's record in the game's own part database is found the same way. Every part asks several times while it is
+compiled, so the cost grows with the square of an install's size.
+
+With the Harmony mod (HarmonyKSP) installed, a companion library of Warm Start's (`WarmStartHarmony.dll`, which the
+game loads only where Harmony is) puts a table beside each list, name to place, and answers from it: thirteen of the
+game's methods (`GameDatabase.ExistsModel`, `GetModelPrefab`, `GetModelPrefabIn`, `GetModel`, `GetModelIn`,
+`GetModelFile`, `ExistsTexture`, `GetTextureInfo`, `GetTexture`, `ExistsAudioClip`, `GetAudioClip`, `GetAudioFile`,
+and `PartLoader.GetDatabaseConfig`). The answer is what the walk would have given: the first of that name; pictures
+without regard to capitals, and through the game's table of flags that stand for one another, as the game does.
+
+**Kept true.** A table is good only for the very list it was made from, as that list was: the list's own count of the
+changes made to it says so. Where things were only added at the end since (as while the game loads), they are added
+to the table; anything else, and the table is made again. A hit is looked at before it is given (is that still its
+name?).
+
+**It checks itself.** One look-up in 256 the game's own walk is run as well and the two answers are compared. At the
+first difference every table is put away for the rest of the session, the game doing its own look-ups as it always
+has, and the mod's page and the log say so. (For trying it out, `tablecheck = all` in the mod's settings file checks
+every one: 5,620 look-ups from the game's start to a rocket on the pad, all the same.)
+
+**What it is worth.** On the game alone, nothing that can be measured (0.2 s of look-ups in a start of 21). So an
+install was made large for the test: nine copies of every part of the game's own and of its models, under names of
+their own (4,755 parts and 3,396 models in all), each start a start of its own on a Mac, the copies taken out again
+afterwards:
+
+| The large install | To the main menu | Of it, parts | Of it, the game's files |
+| --- | ---: | ---: | ---: |
+| its first start: 3,712 new parts' drag cubes to make | 179.3 s | 148.5 s | 19.5 s |
+| a config changed (ModuleManager rebuilds), the cubes of 4,736 parts handed back in 0.19 s | 71.5 s | 40.6 s | 19.6 s |
+| an ordinary start, look-ups by table off | 78.3 s | 45.4 s | 21.5 s |
+| an ordinary start, look-ups by table on (two starts) | 70.9 s, 70.5 s | 40.5 s, 40.2 s | 19.0 s, 19.3 s |
+
+So at that size the tables are worth seven to eight seconds of every start, a tenth of it, and the kept cubes a
+hundred and eight seconds of every start that follows a change to the mods. The test understates the tables: most of
+the copied parts name the game's own models, which stand at the head of the list and are found at once by the walk
+too; an install of real mods has its models all down the list.
+
+**What it cannot see:** something already in a list being given another name without the list being touched. Nothing
+in the game does that; a mod that did would be found by the check sooner or later, not at once.
+
+**Not tried:** Windows and Linux; beside mods that put things into those lists while the game runs (the tables follow
+a list that grows, and are made again when it is changed otherwise: seen only with the game's own loading). Beside
+KSP Community Fixes, which has tables of its own, this is not put in at all.
+
+**What is left of a part's nine thousandths of a second** at that size (it is six and a half on the game alone, so
+something else still grows with the install): to be measured the same way, on the large install.
 
 ## Tried, and not kept
 
