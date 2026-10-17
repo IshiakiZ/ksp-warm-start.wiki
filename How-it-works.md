@@ -338,6 +338,62 @@ KSP Community Fixes, which has tables of its own, this is not put in at all.
 **What is left of a part's nine thousandths of a second** at that size (it is six and a half on the game alone, so
 something else still grows with the install): to be measured the same way, on the large install.
 
+## The parts' icons, made without waking (0.4.0, 2026-10-17)
+
+The user, 2026-10-17: "can you improve warm start and smooth running, do necessary research". The game's own
+compiling was timed method by method again (the same Harmony stopwatches as for 0.3.0, put in for a few starts and
+taken out), on the same install: a part took 4.6 thousandths of a second, and the biggest piece of it was the part's
+icon, the little model that turns in the editor's list: 1.5 thousandths, 710 for all 474 parts.
+
+**How the game makes an icon** (`PartLoader.CreatePartIcon`): it copies the whole part, awake, so that the part and
+every one of its modules set themselves up in the copy as they would on a craft; tells each module the icon is being
+made (no module of the game's own does anything then); takes out of the copy the part, its modules, effects,
+colliders, lights, particles and animations, and the meshes tagged to be hidden in icons; measures what is left and
+gives it the editor's materials. Timed step by step: the copy 0.57 thousandths, the waking 0.67, the taking out 0.26.
+And of the copying alone nine tenths is the part and its modules: what is below the part's root (its model, mostly)
+copies in a ninth of the time of the whole.
+
+**What 0.4.0 does.** Where everything on a part's root is of the kinds the game takes out (the part, its modules, its
+sounds and effects) or the highlighter the icon keeps, and nothing below the root refers to anything outside its own
+child (a skinned mesh's bones, a renderer's probe anchor), only what is below the root is copied, one child at a time,
+under a new root named, placed and switched as the game's copy's would be, with a new highlighter (which keeps no saved
+state of its own). Anywhere else the whole part is copied. Either way the copy is made inside a holder that is switched
+off, so nothing in it wakes; what the game would take out is found as its helpers find it (everything of that kind
+that would be awake) and taken out with the same calls; and only then is the copy let out, for what is left to wake.
+From there it is the game's own steps, its own measuring and materials called as it calls them. With the game's 474
+parts, 383 were made this way, all of them copying only what is below the root.
+
+**Kept true.** A module or component with code of its own that runs as it wakes could make the game's icon differ from
+this one: the game wakes it in the copy before taking things out, this way never does. Every kind of module and
+component is looked at once (does it, or anything between it and the game's own base, have a method Unity calls as a
+thing wakes or goes, or `OnAwake`?), and every kind that does is tried before it is trusted: the first part with it is
+made both ways and the two icons compared, every object (name, switch, layer, tag, place, size), every component and
+its kind, every mesh, every material (name, shader, keywords, picture, colour), every renderer's settings, every
+skinned mesh's bones by where they are. Where they differ, parts with that kind are left to the game for the rest of the
+session, and the log says why. Trusted kinds are tried again one part in 16, and where a comparison is made the game's
+own icon is the one kept. A difference in a part whose kinds were all trusted puts the whole thing away for the session.
+With the game's parts: 87 compared (the first part of each new kind), 4 left to the game.
+
+What the comparisons found, with every part made both ways (`iconcheck = all` in the mod's settings file):
+
+* **The part variants** (`ModulePartVariants`) make their own copy of each of the model's materials as they wake
+  (`renderer.material`), so the game's icons of 161 parts have materials named "... (Instance) (Instance)", where the
+  first copy made this way had "... (Instance)". The game's editor reads those names (it cuts them at "(Instance"; the
+  variants compare them), so this way does what the variants do, renderer for renderer, and their icons came out the
+  same.
+* **The drills' dust** (`KSPParticleEmitter`, in the drills) puts back, as it wakes, the particle system the game
+  has just taken out. Woken after the taking out, it would leave one in the icon that the game's has not: parts with it
+  are left to the game.
+
+Every other one of the 474 parts came out the same both ways. What this way does not do that the game did: tell the
+game's listeners that the copy's part was destroyed (the game says so for every icon it makes; nothing listens for
+that while the game loads).
+
+**Measured** (the same Mac, three starts each): the icons took 438 thousandths in all instead of 710, a part 4.1
+thousandths instead of 4.6. Most of what is left is the 87 parts made both ways, which also pay for the first run of
+each kind's own code. With a large install the saving grows with the parts: about a thousandth for every part made this
+way.
+
 ## Tried, and not kept
 
 * **All the sound files asked for at once.** The game asks for one, waits, asks for the next; Unity reads
