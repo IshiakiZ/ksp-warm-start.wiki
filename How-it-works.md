@@ -187,7 +187,9 @@ each mod's own program starting. Parts are compiled by the game one after anothe
 between them to take out (the loader draws a frame only every half second already); a kept copy of a compiled part is
 not something the game can be handed. Models could go the way the pictures go (read ahead by other threads and handed
 over through the game's own list): not done yet. And most installs that large have KSP Community Fixes, which loads
-the game its own way and beside which this mod stands aside altogether (below).
+the game its own way and beside which this mod then stood aside altogether. (From 0.5.0 it leaves the loading to that
+mod and keeps only the parts' drag cubes across changes to the mods beside it, the one thing that mod does not do: see
+Beside KSP Community Fixes, below.)
 
 **What 0.2.0 does about it: it says where the start went.** The game names in its log each part, model, picture and
 sound as it begins on it, with its folder. Warm Start listens to those lines as they are written (it changes nothing),
@@ -201,6 +203,62 @@ see: a mod's own program starting up, and ModuleManager.
 Fixes); what of Warm Start can run beside KSP Community Fixes without getting in its way (the expansions' kept copies
 against its loading them in the background while parts compile; the small bundles' descriptions), each timed with and
 without; and the part compiling itself (the user's word came that evening: "Yeah, go for it"; see the next section).
+
+**Looked at again on a made-up install of 4,755 parts (2026-10-20).** `tools/dev/big_install.py make 9`: nine copies of every
+part of the game's own, each under a name of its own (4,755 parts and 3,396 models in all; removed again after), timed with
+the probe build. The first start with them took 193.5 s to the main menu, most of it the game making the drag cubes of the
+4,266 new parts (152 s on parts); every later start 76.9 to 78.5 s, against 28.5 s for this install's 474 parts:
+* 36 s on parts (2.7 s for 474). The look-ups by table answered 29,719 look-ups (116 checked, all the same); the icons, 4,410
+  of 4,740 made without waking; the words looked up once, 2,343,250 of 2,415,074 asks (a second or so at this size).
+* **A part's compiling grows with the parts compiled before it:** each of the nine copies is the same 474 parts, and each
+  took longer than the one before, 2.4 ms a part in the first and 4.6 ms in the ninth, some 5 s in all at this size, growing
+  as the square of an install. It is in none of the steps timed: each of the part loader's own methods, the drag cubes',
+  the part's own set-up, its modules', the reading of its config, the localiser's, the collector's runs (four in 4,000
+  parts). Nor in the game's parenting of every part it makes under its loader's one object: timed alone (the development
+  build's `SmoothRunning.Running.Hierarchy`), parenting 5,000 copies of 60 pieces one by one into one object cost 4 to 7
+  thousandths of a millisecond each, 37 to 54 with a collider and a cube on every piece, barely more for the last than the
+  first. **Found and mended (0.5.0):** the game asking, three times for every part, whether a flight is going on; see the
+  asks for a flight while loading, below.
+* The end of the loading, after the game says "Loading Systems: Elapsed time is ...": one frame of 7.3 s (3.1 s for 474
+  parts): the game's and Unity's clean-up before the next scene, going through every object loaded.
+* ModuleManager: some 3 s more on the configs than with 474 parts, and 3.4 s of its own tests.
+
+## The asks for a flight while loading (0.5.0, 2026-10-20)
+
+What made a part's compiling grow with the parts before it. The probe build was made to time every call
+`PartLoader.ParsePart` makes, where it makes it (Unity's own included), by every 500 parts, on the large install. One
+call grew and nothing else did: `FlightGlobals.fetch`, 0.34 ms a part in the first 500 parts and 2.46 ms in the last. It
+is the game asking whether a flight is going on, and on the loading screen there is none: the game's getter then looks
+for one through every object loaded (`FindObjectOfType`), each search longer than the last as the models and parts pile
+up. Counting who asks (the probe build again, every eighth ask's callers): every part asks three times, once in
+`ParsePart` and twice in the loop around it (`PartLoader.CompileParts`); 1,446 asks in a start of this install, 14,244 in
+one of the large install.
+
+With the look-ups by table on, those asks are now answered at once while the game loads, with what the search finds
+there: no flight. One in 64 is checked against the game's own search; if that ever found a flight, the game would search
+for itself from then on. At the first scene after the loading screen (the main menu) the game's getter is put back as it
+was, so in play nothing of Warm Start's is in it.
+
+| The large install (4,755 parts), the probe build both times | Before | After |
+| --- | ---: | ---: |
+| to the main menu | 75.2 s | 52.6 s |
+| the game's own "Loading Systems" | 60.3 s | 37.5 s |
+| on parts | 37 s | 14 s |
+| `ParsePart`, ms a part: the first tenth of the parts, the last | 3.66, 4.81 | 3.21, 1.93 |
+
+After the first tenth (slower either way: the models are read for the first parts) every part now takes about as long as
+the one before it, 1.7 to 2.0 ms. On this install (474 parts, 642 models) it is a few tenths of a second: the parts'
+stretch of a start 2.6 to 2.7 s before (three starts with the probe build), 2.1 to 2.5 after (two ordinary starts and one
+with the probe), the main menu in 25.0 s.
+
+## The first start's minute (looked at 2026-10-20)
+
+A first start made up: Warm Start's kept files moved aside, the game started (73.2 s to the main menu, nothing handed over)
+and left at the main menu for two minutes while each second's frames were counted, then everything put back as it was.
+What the first start keeps is now mostly kept while the game loads: the pictures (667, 221 MB) and the small bundles'
+descriptions before the main menu, the drag cubes at it (8 ms). At the main menu only the expansions' copies are made: the
+three in 18 s, 740 MB, while the menu drew at about 240 frames a second throughout (4.0 to 4.3 ms a frame; its first second,
+the menu itself settling, 370 ms a frame). Nothing to cut: the minute is a quarter of one now, and not felt.
 
 ## The parts' drag cubes, kept across mod changes (0.3.0, 2026-10-12)
 
@@ -281,9 +339,12 @@ never notices a changed model: ModuleManager's deleting the file is all that eve
 
 **What a mark cannot see:** a module whose shape depends on something outside the part's own description (a setting of
 the mod's own, read while the part is made), and a mod that changes how the game makes every cube (KSP Community
-Fixes does: beside it this mod does nothing at all). The check is the guard against both, and the switch.
+Fixes does: until 0.5.0 this mod did nothing at all beside it; from 0.5.0 the cubes are handed back beside it too, and
+the 12 parts left as the check, made its faster way, came out as they were kept: see Beside KSP Community Fixes,
+below). The check is the guard against both, and the switch.
 
-**Not tried:** Windows and Linux (it is plain C# and file names the game itself uses). On an install made large for
+**Run on Windows** with the rest of what 0.3.0 and 0.4.0 add: 21 s to the main menu. **Not tried:** Linux (it is
+plain C# and file names the game itself uses). On an install made large for
 the test (the next section) the cubes of 4,736 parts were handed back in 0.19 s after a change to the mods, and the
 parts took 40.6 s where making 3,712 cubes had taken them to 148.5 s.
 
@@ -299,7 +360,8 @@ game loads only where Harmony is) puts a table beside each list, name to place, 
 game's methods (`GameDatabase.ExistsModel`, `GetModelPrefab`, `GetModelPrefabIn`, `GetModel`, `GetModelIn`,
 `GetModelFile`, `ExistsTexture`, `GetTextureInfo`, `GetTexture`, `ExistsAudioClip`, `GetAudioClip`, `GetAudioFile`,
 and `PartLoader.GetDatabaseConfig`). The answer is what the walk would have given: the first of that name; pictures
-without regard to capitals, and through the game's table of flags that stand for one another, as the game does.
+without regard to capitals, and through the game's table of flags that stand for one another, as the game does. (From
+0.5.0 a fourteenth while the game loads, `FlightGlobals.fetch`: see the asks for a flight while loading, above.)
 
 **Kept true.** A table is good only for the very list it was made from, as that list was: the list's own count of the
 changes made to it says so. Where things were only added at the end since (as while the game loads), they are added
@@ -331,7 +393,8 @@ too; an install of real mods has its models all down the list.
 **What it cannot see:** something already in a list being given another name without the list being touched. Nothing
 in the game does that; a mod that did would be found by the check sooner or later, not at once.
 
-**Not tried:** Windows and Linux; beside mods that put things into those lists while the game runs (the tables follow
+**Run on Windows** with the rest of what 0.3.0 and 0.4.0 add: 21 s to the main menu. **Not tried:** Linux; beside
+mods that put things into those lists while the game runs (the tables follow
 a list that grows, and are made again when it is changed otherwise: seen only with the game's own loading). Beside
 KSP Community Fixes, which has tables of its own, this is not put in at all.
 
@@ -394,12 +457,98 @@ thousandths instead of 4.6. Most of what is left is the 87 parts made both ways,
 each kind's own code. With a large install the saving grows with the parts: about a thousandth for every part made this
 way.
 
+**What is learnt is kept (0.5.0).** Every kind with code of its own for waking was tried afresh at every start: the
+first part with it made both ways and compared, 87 parts of the game's 474, which was most of what the icons still
+took. Now what was learnt is kept for the next start, in this mod's own folder (`icon-kinds.txt`, a line a kind): the
+kinds that came out the same, and those that did not, each with the size and date of the library it is in, so that a
+mod updated, or any library changed, has its kinds tried again. The one part in sixteen tried again among trusted
+kinds goes on as before, and anything that comes out different where it was trusted puts the icons away for the
+session and throws what was kept away. Measured (the same Mac, three starts each way): 33 parts made both ways
+instead of 87, and the parts compiled in 2.7 to 2.8 seconds instead of 3.0 to 3.2.
+
+## The models, without a frame between them (0.5.0, 2026-10-17)
+
+The game's loader hands each model to its loader for .mu files as a coroutine of its own and waits for it to end;
+that loader never waits for anything, but Unity lets the game's loader go on only at the next frame, so the models
+come in one a frame. Measured with the start probe (the game's reader timed method by method): reading all 642
+models in the game's own reader took 0.9 seconds; the models' stretch of the start was 1.6 seconds and more, the
+rest frames drawn between them (with a busy loading screen as much as 3.8).
+
+Now, as soon as the game has begun on its first model, the rest are read by the game's own reader (so any mod's
+changes to it apply), in slices of a sixth of a second a frame so that the loading screen still moves, each set up
+as the game's loader sets it up: named by its path, under the game's database, switched off, put on its two lists in
+the order of the files, and the game's own line for it written to the log. Coming to a model it already has, the game
+passes over it, as it does the textures handed over (their files dated the year 1 for it until the main menu). A
+model the game is already on is left to it: it puts each on its list only at the frame after the line it writes for
+it, and read here in between, five came out twice on the list at the first try; those lines are listened for. A
+model its reader cannot make is left to the game, which tries it and says so in its log as ever; where a mod has a
+loader of its own for .mu files, the models are all left to the game.
+
+Measured (the same install, starts compared stage by stage from the log): the models' stretch 0.9 seconds instead of
+1.6; the game's assets loaded 0.8 seconds sooner, and the main menu 1.3 seconds sooner (21.9 seconds after the log
+began, against 23.2); 642 model lines in the log, each once, as before.
+
+## A save's load and the way to flight (measured 2026-10-19)
+
+Timed with the probe build (`SceneProbe.cs`, made with WSPROBE only: never in the installed library): from the main menu to
+the space centre 7.2 s to settle (its ready event at 3.2 s), 1.47 s of it the home world's terrain started from nothing; the
+space centre to flight 7.0 s at a launch, of it the terrain 1.35 s and the craft's building 1.2 s. The start itself: the
+main menu 23.8 s after the log began (ModuleManager's cache made again that time); its parts 3.6 s (474 parts); on the way
+from the loading screen to the main menu one frame of 8.85 s, 8.0 s of it a mod's own Start (Natural Weather's clouds,
+made ready ahead of the first flight: the first start after their shaders changed; at the next start, 0.4 s). The first flight after a start holds a frame of 11.7 s with nothing logged and no
+timed step in it; a native sample through it found the main thread computing in the engine's or the game's own code, not
+in the graphics driver. The next look: every one of the game's own behaviours' Awake and Start timed.
+
+## Looked at again (2026-10-20): a save's load, the first flight, a launch
+
+The probe build again, on the release builds, a fresh start: the main menu to the space centre settled at 7.6 s (its ready
+event at 3.6 s), 1.40 s of it the home world's terrain started from nothing, every other step of the game's 131 ms or less
+(the save's own load 131 ms, the game's start 114, the scenarios' loads 80), Natural Weather's driver 87 ms; and Natural
+Light reading its floodlights' model and pictures at the first space centre of every game, 0.44 s: since Natural Light
+0.12.0 it keeps what it makes of the two pictures, and reads them back in 14 ms (the fixture 29 ms in all). The first flight after the start settled at 11.3 s (its
+ready event at 4.7 s), its longest frame 3.6 s, the terrain's start in it; no frame of 11.7 s, here or in the development
+build traced the same way: what held the first flight on 2026-10-19 has not come back. And a launch built the home world's
+terrain twice, the second time for nothing: Smooth Running (0.3.0) leaves it out, a launch a second sooner.
+
+The terrain's start is the largest step of every scene change, and it is the game's own: it builds the whole sphere round
+the craft or the space centre at once (482 squares, the worlds' heights at 108,450 points) before the scene shows. Built
+over frames instead, the ground would be seen filling in round the craft, and EVE's clouds, Scatterer and the space
+centre's buildings start with it. Left as it is.
+
+## Words looked up once (0.5.0, 2026-10-20)
+
+**Measured** (the probe build, 474 parts): while the parts are compiled the game asks its localiser for words 430,734 times.
+Every field, event and action of every part module has its name looked up as it is made, some 220 a module, and every
+module's description for the editor is put together from looked-up words with numbers put in. Each ask looks the tag up and
+unescapes the answer into a new piece of text, and one with something to put in also goes through the grammar library: 48
+thousandths of a millisecond each, 154 ms for 3,234 of them; the plain ones 155 ms.
+
+**Here** (with the Harmony mod): while the game loads, on its own thread, each answer is kept by what was asked (the tag, and
+what was put into it) and given again; all of it is let go at the main menu, and in play the localiser answers for itself.
+Not while the localiser shows its keys or logs the ones it lacks, nor after the language changes. It checks itself: one
+answer in 256 is asked of the localiser as well and the two compared; at the first difference everything kept is thrown
+away and the localiser answers for itself from then on.
+
+A start with it and one without, the same day: the asks with something put in 154 ms without, 70 with; every module's
+description 214 ms without, 144 with; the plain asks 155 and 130 to 139 (most of their time is the asking itself). 374,556
+of 430,734 asks answered from what was kept, 54,689 kept, 1,489 checked and all the same. A tenth of a second of a start
+here (the main menu came at 28.2 s without and 28.5 and 28.8 with: the start varies by more than that), more with more
+parts. The rest of a part module's setting up (240 thousandths of a millisecond each, half a second for this install's
+1,978) is the game's own making of its lists of fields, events and actions and each module's own, made afresh for every
+part and nothing in them the same from one part to the next: left as it is.
+
 ## Tried, and not kept
 
 * **All the sound files asked for at once.** The game asks for one, waits, asks for the next; Unity reads
   each on another thread. Asking for all 131 at once does away with the waiting, and the result was the
   same list of sounds. But most of the time is in taking each finished sound from Unity, which has to be
   done on the game's own thread either way, and the start was no faster (20.0 seconds with and without).
+* **The sounds asked for together and handed over as each came (2026-10-17)**, as the models are: all of them asked
+  for in the game's own way, two dozen at a time, each put on the game's lists as it came and passed over by the game.
+  It worked (125 of the 131 handed over in 0.8 seconds, the game loading the first six itself, none twice), and the
+  start was no shorter: the sounds' stretch ended at 7.4 seconds instead of 7.7. That stretch is not the sounds': the
+  game loads them while the textures are read ahead by eight threads, and it ends when the textures are handed over,
+  which happened at 6.6 seconds both ways. The sounds come in meanwhile at no cost.
 * **Unity's own loading settings turned up** (how much of each frame it gives to loading in the
   background, how big a buffer it sends textures to the card through). Once the three things above are
   kept, nothing is loaded that way during a start; seven starts with and three without differed by less
@@ -414,7 +563,21 @@ way.
 among the many things it does, by another road: it replaces the game's loading loop (with Harmony),
 reads files on other threads and keeps PNG pictures squeezed. Version 1.41.1 took 31 seconds for the
 start above on the same Mac, and 313 for the first one, in which it made its own kept pictures. The two
-are not meant to be used together: where it is installed, Warm Start does nothing at all.
+are not meant to be used together: where it is installed, Warm Start leaves the loading to it.
+
+What it does of Warm Start's (read from its own code, 1.41.1): the textures, the models, the sounds and the
+loader's pace (its FastLoader), the small bundles' descriptions (the same), the look-ups by name (GameDatabasePerf),
+the icons (PartParsingPerf), the expansions' files (loaded in the background while the parts compile:
+ExpansionBundlePreload), and the making of drag cubes (faster: DragCubeGeneration). What it does not do is keep
+the drag cubes across the times ModuleManager throws the game's record of them away. So from 0.5.0 that one part
+of Warm Start runs beside it. It still runs the game's own list of loaders and reads the game's own record of the
+cubes, so Warm Start's loader puts the kept cubes into that record before the parts as ever, and its faster
+making makes the rest. Tried in a copy of the game with KSP Community Fixes 1.41.1 put in (which changes some
+parts, and so throws the record away, as adding a mod does): the cubes of 431 parts handed back, the 31 parts it
+changes made again, and the 12 parts left for the game to make as the check (made by its own way) came out as
+they were kept; at the next start, with nothing changed, nothing to hand back. The expansions' files handed over
+unpacked were tried beside it as well: no faster (11.3 seconds against 12.0), since its own loader for them reads
+and checks each expansion's file itself and does not look at what is loaded already; not kept.
 
 ## On Windows and Linux
 
