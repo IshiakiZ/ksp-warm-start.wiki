@@ -110,16 +110,20 @@ hundreds of mods one can see which are worth their wait.
   planets and space centre take 17 of the 21 seconds that are left on the Mac. The first and the last are left
   alone; what is done about the parts is under "Since 0.3.0", above.
 * With **KSP Community Fixes** installed, which loads the game its own, faster way, Warm Start leaves the
-  loading to it, and from 0.5.0 keeps only the parts' drag cubes across changes to the mods: the one thing of
-  Warm Start's that KSP Community Fixes does not do. Tried with KSP Community Fixes 1.41.1: the cubes of 431
-  parts were handed back after a change, and the 31 parts it changes were made again.
+  loading to it, and keeps only what of Warm Start's KSP Community Fixes does not do. From 0.5.0 the parts' drag
+  cubes across changes to the mods: tried with KSP Community Fixes 1.41.1, the cubes of 431 parts were handed back
+  after a change, and the 31 parts it changes were made again. From 0.6.0 the expansions' files unpacked: KSP
+  Community Fixes loads them from their packed files at every start (its ExpansionBundlePreload), and the main menu
+  waits on that; Warm Start holds it back, the way KSP Community Fixes itself holds a patch back, while it hands its
+  copies over. On Windows with both installed: the main menu after 18.1 to 18.4 s, against 26.3 to 27.1 before
+  (and 17.4 to 17.7 with Warm Start alone). It needs the Harmony mod, which KSP Community Fixes needs anyway.
 
 ## Where it works
 
 | System | |
 | --- | --- |
 | Mac | Made and measured here (Apple silicon, the game under Rosetta, OpenGL, 2026-10-08): 55 s to the main menu as the game ships, 21 s with it. |
-| Windows | Tried on Windows 11 (KSP 1.12.5, Direct3D 11, 2026-10-09), the game on an SSD: 47 s to the main menu with it switched off, 17 to 18.5 s with it; 18.3 s with the game started on OpenGL (`-force-glcore`). What 0.3.0 and 0.4.0 add ran there too (21 s to the main menu); 0.5.0's has been run on the Mac only. |
+| Windows | Tried on Windows 11 (KSP 1.12.5, Direct3D 11, 2026-10-09), the game on an SSD: 47 s to the main menu with it switched off, 17 to 18.5 s with it; 18.3 s with the game started on OpenGL (`-force-glcore`). What 0.3.0 and 0.4.0 add ran there too (21 s to the main menu), and (2026-10-24) what 0.5.0 and 0.6.0 add: 17.4 to 17.7 s, 18.1 to 18.4 beside KSP Community Fixes 1.41.1. |
 | Linux | **Never run.** It is plain C# with nothing of one system's in it. |
 
 More: [how it works, what was measured and what was tried](How-it-works).

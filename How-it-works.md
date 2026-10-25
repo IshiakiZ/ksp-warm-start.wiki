@@ -577,7 +577,37 @@ parts, and so throws the record away, as adding a mod does): the cubes of 431 pa
 changes made again, and the 12 parts left for the game to make as the check (made by its own way) came out as
 they were kept; at the next start, with nothing changed, nothing to hand back. The expansions' files handed over
 unpacked were tried beside it as well: no faster (11.3 seconds against 12.0), since its own loader for them reads
-and checks each expansion's file itself and does not look at what is loaded already; not kept.
+and checks each expansion's file itself and does not look at what is loaded already; not kept then (with that loader
+of its in place: below).
+
+**The expansions beside it (0.6.0, 2026-10-24, on the PC).** Asked for as this mod taking the loading back from KSP
+Community Fixes. Measured first, on Windows 11 (KSP 1.12.5, Direct3D 11, KSP Community Fixes 1.41.1 and this
+workspace's other mods), seconds to the main menu by this mod's own line:
+
+| | to the main menu |
+| --- | --- |
+| Warm Start alone | 19.2, 17.5, 17.7 |
+| both, KSP Community Fixes loading (0.5.0) | 26.7, 26.3, 26.7 |
+| both, its loader put aside, Warm Start loading | 27.6, 27.6 |
+| both, KSP Community Fixes loading, its loading of the expansions held back and the copies handed over (0.6.0) | 18.4, 18.3, 18.1 (20.8 at the start that made the drag cubes again) |
+| both, its loader put aside as well | 19.2, 19.5, 19.3 |
+
+Its loader was no slower than this mod's way; the expansions were what cost the time. Its ExpansionBundlePreload
+replaces the game's ExpansionsLoader.StartLoad and loads each expansion from its packed file, whatever is on the
+game's list of loaded bundles, and the main menu waited on it: the expansions ready 18.3 s into the log, against 9.0
+with the copies handed over, and the main menu at 24.3 against 15.3. So now, where the copies are handed over, that
+patch is held back by the companion (`src/WarmStartHarmony/Aside.cs`), the way KSP Community Fixes itself holds a
+patch back: its CanApplyPatch says no, and it writes "Patch ExpansionBundlePreload not applied (Warm Start has handed
+the game its unpacked copies of the expansions' files)". The game's own loader then passes over the copies ("already
+loaded - skipping"): the expansions loaded in 0.27 s instead of 8.6, the same 483 parts and 1,927 modules compiled.
+Where no copy is handed over (the first start, or an expansion's file changed) the patch goes in as ever, and the
+copies are made at the main menu as without it (tried: made beside it with its own loading of them done, handed over
+at the next start). The companion that holds it back needs the Harmony mod, which KSP Community Fixes needs as well.
+
+Putting its whole loader aside (every patch of its fast loader, and its look-ups by name, taken out by Harmony; the
+game loading its own way, with everything this mod keeps) was tried on the way, and is not kept: a second slower, and
+far more of another mod's insides touched. Filmed on the pad with every frame, both ways (the copies handed over, and
+not): no flicker, flash or jump in either, frame times the same (14.1 and 14.2 ms the median).
 
 ## On Windows and Linux
 
