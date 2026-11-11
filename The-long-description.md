@@ -81,13 +81,19 @@ expansions' files are no longer unpacked into memory whole.
 In the Keystone window (the keystone button on the game's toolbar, or Option-K on a Mac, Alt-K elsewhere).
 Each part can be switched off by itself; what is kept stays on the disk.
 
+With Keystone 0.11.0 the page has a Simple view and an Advanced one, which adds the two marked *Advanced* below (with an
+older Keystone they are on the page with the rest). Each as installed is the start as it was before them.
+Both are read as the game loads, so a change takes from the next start.
+
 | Setting | Installed as | |
 | --- | --- | --- |
 | Warm start | on | off: the game starts as it always has |
 | Do not wait on the loading screen | on | the loader does not slow down while one loading picture fades into the next |
 | Load at any frame rate | on | the game's frame-rate limit is lifted until the main menu is there |
 | Models without a frame between them | on | the game's models read one after another, not one a frame (0.5.0) |
+| Models read in a frame for | 160 ms | *Advanced*: how long the game reads models in one frame before the loading screen is drawn again, 20 to 1000 ms. Longer: a little faster, and a loading screen that moves in jumps |
 | Textures, ready made | on | PNG pictures kept as the game made them, DDS pictures read ahead |
+| Textures read ahead | 128 MB | *Advanced*: how much of the textures' files is read ahead of the game taking them, 32 to 512 MB. More: fewer waits on the disk, and more memory held while the game loads |
 | What is in the small bundles, kept | on | the descriptions the game reads out of its small bundles |
 | The expansions' files, unpacked | on | the copies that need no unpacking (most of the disk) |
 | The parts' drag cubes, kept | on | each part's drag cubes, handed back after a change to the mods unless the part changed (0.3.0) |
