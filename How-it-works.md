@@ -355,7 +355,7 @@ The game finds a model, a sound or a picture by its name by going through the wh
 part's record in the game's own part database is found the same way. Every part asks several times while it is
 compiled, so the cost grows with the square of an install's size.
 
-With the Harmony mod (HarmonyKSP) installed, a companion library of Warm Start's (`WarmStartHarmony.dll`, which the
+With the Harmony mod (HarmonyKSP) installed, a companion library of Warm Start's (`WarmStartCompanion.dll`, which the
 game loads only where Harmony is) puts a table beside each list, name to place, and answers from it: thirteen of the
 game's methods (`GameDatabase.ExistsModel`, `GetModelPrefab`, `GetModelPrefabIn`, `GetModel`, `GetModelIn`,
 `GetModelFile`, `ExistsTexture`, `GetTextureInfo`, `GetTexture`, `ExistsAudioClip`, `GetAudioClip`, `GetAudioFile`,
@@ -596,7 +596,7 @@ Its loader was no slower than this mod's way; the expansions were what cost the 
 replaces the game's ExpansionsLoader.StartLoad and loads each expansion from its packed file, whatever is on the
 game's list of loaded bundles, and the main menu waited on it: the expansions ready 18.3 s into the log, against 9.0
 with the copies handed over, and the main menu at 24.3 against 15.3. So now, where the copies are handed over, that
-patch is held back by the companion (`src/WarmStartHarmony/Aside.cs`), the way KSP Community Fixes itself holds a
+patch is held back by the companion (`src/WarmStartCompanion/Aside.cs`), the way KSP Community Fixes itself holds a
 patch back: its CanApplyPatch says no, and it writes "Patch ExpansionBundlePreload not applied (Warm Start has handed
 the game its unpacked copies of the expansions' files)". The game's own loader then passes over the copies ("already
 loaded - skipping"): the expansions loaded in 0.27 s instead of 8.6, the same 483 parts and 1,927 modules compiled.
